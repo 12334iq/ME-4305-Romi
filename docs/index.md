@@ -542,7 +542,127 @@ exchanged between tasks.
 
 ## State Machine
 
----
+Finite state machines (FSMs) were used to organize
+the different operations required for course navigation.
+Each state performs a specific operation and transitions
+to another state once the required conditions are met.
+
+Three state machines were developed for the motor,
+line, and wall detector tasks.
+
+### TaskMotor
+
+<p align="center">
+  <img src="TaskMotor.png" width="950" alt="Motor Task FSM">
+</p>
+
+<p align="center">
+  <em>Figure 4: State transition diagram for the motor task.</em>
+</p>
+
+The motor task consists of ten states that control the
+different maneuvers performed by Romi throughout the
+course. Both the left and right motor tasks use the
+same state machine while independently controlling
+their respective motors.
+
+| State | Operation |
+|---|---|
+| S0 | Initialization |
+| S1 | Line following |
+| S2 | Lane change |
+| S3 | Move forward |
+| S4 | Pivot 90 degrees clockwise |
+| S5 | Pivot 90 degrees counterclockwise |
+| S6 | Pivot 180 degrees |
+| S7 | Pivot 45 degrees clockwise |
+| S8 | Reverse |
+| S9 | Stop |
+
+State transitions are determined by the distance
+traveled, elapsed time, sensor measurements, and
+shared flags.
+
+Several states are reused throughout the course.
+For example, the line-following state is used during
+the initial navigation, loop, and slalom sections.
+Shared flags are used to determine which maneuver
+should be performed next.
+
+### TaskLine
+
+<p align="center">
+  <img src="TaskLine.png" width="800" alt="Line Task FSM">
+</p>
+
+<p align="center">
+  <em>Figure 5: State transition diagram for the line task.</em>
+</p>
+
+The line task consists of four states and is responsible
+for processing measurements from the line sensor array
+and IMU.
+
+| State | Operation |
+|---|---|
+| S0 | Initialization |
+| S1 | Compute centroid |
+| S2 | Update wheel speed setpoints |
+| S3 | Exit |
+
+During normal operation, the task alternates between
+computing the centroid and updating the wheel speed
+setpoints.
+
+Depending on the requested maneuver, the wheel speed
+correction is calculated using centroid feedback,
+yaw rate feedback, or heading feedback.
+
+The calculated correction is stored in the shared
+variable `setpoint_delta`, which is used by both
+motor tasks.
+
+### TaskWall
+
+<p align="center">
+  <img src="TaskWall.png" width="700" alt="Wall Detector Task FSM">
+</p>
+
+<p align="center">
+  <em>Figure 6: State transition diagram for the wall detector task.</em>
+</p>
+
+The wall detector task consists of three states and
+is responsible for detecting the wall inside the
+parking garage using the ultrasonic sensor.
+
+| State | Operation |
+|---|---|
+| S0 | Initialization |
+| S1 | Compute distance |
+| S2 | Exit |
+
+The task remains in the initialization state until
+wall detection is requested by the motor tasks.
+
+Once activated, the ultrasonic sensor measures the
+distance to the wall. When the measured distance is
+4 cm or less, the `wall_detected` flag is set to True.
+
+The motor tasks use this flag to transition to the
+next maneuver. The wall detector then returns to
+its initialization state.
+
+### State Machine Coordination
+
+The three state machines operate together through
+cooperative multitasking. The motor tasks determine
+the required maneuvers, while the line and wall
+detector tasks provide the necessary sensor feedback.
+
+Separating the software into individual state machines
+made it easier to test, troubleshoot, and modify
+individual behaviors throughout development.
 
 ## Closed-Loop Motor Control
 
