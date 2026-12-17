@@ -474,7 +474,71 @@ each task.
 
 ## Task Diagram
 
----
+The task diagram shows how the five scheduled tasks
+communicate with each other during course navigation.
+Each task has an assigned priority, period, and
+specific set of responsibilities.
+
+<p align="center">
+  <img src="task_diagram.png" width="950" alt="Task Diagram">
+</p>
+
+<p align="center">
+  <em>Figure 3: Task diagram showing task priorities,
+  periods, hardware ownership, and shared variables.</em>
+</p>
+
+### Task Responsibilities and Hardware Ownership
+
+| Task | Priority | Period | Hardware Ownership |
+|---|---:|---:|---|
+| Wall Detector Task | 3 | 20 ms | HC-SR04 ultrasonic sensor |
+| Left Motor Task | 2 | 10 ms | Left DC motor and encoder |
+| Right Motor Task | 2 | 10 ms | Right DC motor and encoder |
+| Line Task | 1 | 15 ms | QTR-HD-13A line sensor and BNO055 IMU |
+| Garbage Collector Task | 0 | 50 ms | None |
+
+### Communication Between Tasks
+
+The motor tasks are responsible for controlling
+the individual wheels and determining which maneuver
+Romi should perform based on its progress through
+the course.
+
+The line task processes measurements from the line
+sensor array and IMU. These measurements are used
+to calculate wheel speed corrections for line
+following, lane changes, and pivot maneuvers.
+
+The wheel speed correction is stored in the shared
+variable setpoint_delta, which is accessed by both
+motor tasks. The correction is subtracted from the
+left wheel speed setpoint and added to the right
+wheel speed setpoint.
+
+When Romi enters the parking garage, the motor
+tasks activate the wall detector task through the
+detect_wall flag. Once the ultrasonic sensor
+measures a distance of 4 cm or less, the wall
+detector task raises the wall_detected flag.
+
+The motor tasks use this flag to transition to
+the next maneuver.
+
+Each motor task also contains a PI controller and
+a disturbance observer. The observer estimates
+the angular velocity of the wheel, which is used
+as feedback for the motor controller.
+
+The garbage collector operates as a separate task
+with the lowest priority to assist with memory
+management.
+
+All tasks communicate through a shared Python
+dictionary, allowing sensor measurements, control
+commands, and state transition flags to be
+exchanged between tasks.
+
 
 ## State Machine
 
