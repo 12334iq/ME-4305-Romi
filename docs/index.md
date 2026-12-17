@@ -664,9 +664,239 @@ Separating the software into individual state machines
 made it easier to test, troubleshoot, and modify
 individual behaviors throughout development.
 
+
 ## Closed-Loop Motor Control
 
----
+Closed-loop control was used to regulate the angular
+velocity of the left and right motors. Each motor
+has its own proportional-integral (PI) controller,
+which adjusts the motor effort based on the
+difference between the desired and estimated
+angular velocity.
+
+An outer-loop controller adjusts the wheel speed
+setpoints depending on the maneuver being performed,
+while the inner-loop controller regulates the speed
+of each motor.
+
+<p align="center">
+  <img src="controller.png" width="950" alt="Closed-Loop Controller Block Diagram">
+</p>
+
+<p align="center">
+  <em>Figure 7: Block diagram of the closed-loop motor
+  control system.</em>
+</p>
+
+### Proportional-Integral Controller
+
+The PI controller calculates the required motor voltage
+based on the angular velocity error.
+
+The proportional term responds to the current error,
+while the integral term accumulates the error over
+time to reduce steady-state error.
+
+The motor controller uses the following equation:
+
+$$
+e_k = \omega_{sp,k} - \hat{\omega}_k
+$$
+
+$$
+a_k = K_p e_k + K_i \Delta t I_k
+$$
+
+Where:
+
+| Variable | Description |
+|---|---|
+| e | Angular velocity error |
+| ω_sp | Desired wheel angular velocity |
+| ω̂ | Estimated wheel angular velocity |
+| Kp | Proportional gain |
+| Ki | Integral gain |
+| Δt | Controller sampling period |
+| I | Accumulated error |
+| a | Unsaturated motor voltage request |
+
+The estimated angular velocity is obtained from the
+disturbance observer rather than directly using the
+measured encoder velocity.
+
+### Controller Gains
+
+The proportional and integral gains were selected
+through testing and tuning of the motor response.
+
+| Parameter | Value |
+|---|---:|
+| Motor proportional gain, Kp | 0.6 V/(rad/s) |
+| Motor integral gain, Ki | 6.0 V/rad |
+| Motor task period | 10 ms |
+| Maximum controller voltage | 6.0 V |
+| Minimum controller voltage | -6.0 V |
+
+The proportional gain determines how strongly the
+controller responds to the current velocity error.
+Increasing the proportional gain produces a larger
+correction but can also cause overshoot or oscillation.
+
+The integral gain helps reduce steady-state error
+by accumulating the velocity error over time.
+
+### Voltage Saturation
+
+The voltage requested by the PI controller is limited
+to prevent the requested motor effort from exceeding
+the configured voltage limits.
+
+$$
+a_k^* = \min(\max(a_k,V_{min}),V_{max})
+$$
+
+The upper and lower voltage limits were set to
++6.0 V and -6.0 V in the final implementation.
+
+### Anti-Windup
+
+Integral windup occurs when the integral term continues
+to accumulate error while the controller output is
+saturated. This can result in excessive overshoot
+and slow recovery when the controller is no longer
+saturated.
+
+A conditional integration method was implemented
+to prevent integral windup.
+
+The saturation residual is calculated as:
+
+$$
+r_k = a_k-a_k^*
+$$
+
+The integration gate is determined using:
+
+$$
+\gamma_k =
+\begin{cases}
+1, & e_k r_k \leq 0 \\
+0, & e_k r_k > 0
+\end{cases}
+$$
+
+The integral term is then updated using:
+
+$$
+I_{k+1}=I_k+\gamma_k e_k
+$$
+
+When the controller is not saturated, the integral
+term is updated normally.
+
+When the controller is saturated, integration is
+disabled if the error would cause the controller
+to move further into saturation.
+
+Integration is still allowed if the error helps
+bring the controller output out of saturation.
+
+### PWM Conversion
+
+The saturated voltage request is converted into a
+pulse-width modulation (PWM) duty cycle before being
+sent to the motor driver.
+
+$$
+Effort = \frac{a_k^*}{V_{supply}}\times100
+$$
+
+The voltage scaling value used in the motor
+controller is 6.0 V.
+
+The motor effort ranges from -100% to +100%.
+A positive effort drives the motor forward, while
+a negative effort drives the motor in reverse.
+
+A PWM frequency of 20 kHz is used to control
+both motors.
+
+### Inner-Loop and Outer-Loop Control
+
+The control system consists of an inner-loop motor
+velocity controller and an outer-loop navigation
+controller.
+
+The outer-loop controller determines the correction
+required for each maneuver. The inner-loop controller
+then adjusts the motor effort to achieve the requested
+wheel angular velocity.
+
+Three main outer-loop control methods are used:
+
+| Maneuver | Feedback | Control Method |
+|---|---|---|
+| Line following | Line sensor centroid | PI control |
+| Lane change | IMU yaw rate | Proportional control |
+| In-place pivot | IMU heading | PI control |
+
+During line following and lane changes, the wheel
+speed setpoints are calculated as:
+
+$$
+\omega_{sp,L}=\omega_{base}-\Delta\omega
+$$
+
+$$
+\omega_{sp,R}=\omega_{base}+\Delta\omega
+$$
+
+Where Δω is the wheel speed correction calculated
+by the line task.
+
+During an in-place pivot, the wheel speed
+setpoints are calculated as:
+
+$$
+\omega_{sp,L}=-\Delta\omega
+$$
+
+$$
+\omega_{sp,R}=\Delta\omega
+$$
+
+This allows the two wheels to rotate in opposite
+directions, turning Romi without requiring forward
+movement.
+
+### Outer-Loop Controller Gains
+
+| Controller | Kp | Ki |
+|---|---:|---:|
+| Motor velocity | 0.6 | 6.0 |
+| Line following | 0.25 | 1.0 |
+| Lane change | 0.6 | 0 |
+| Pivot heading | 15 | 1.0 |
+
+The outer-loop controllers allow Romi to adjust its
+movement based on sensor feedback, while the
+inner-loop controllers regulate the individual
+wheel speeds.
+
+### Disturbance Observer Feedback
+
+A discrete disturbance observer is implemented
+within each motor task. The observer uses the
+requested motor voltage and measured encoder
+position to estimate the angular velocity of
+the corresponding motor.
+
+The estimated angular velocity is then used as
+feedback for the PI controller.
+
+The observer design and implementation are
+discussed further in the State Observer section.
+
 
 ## Line Following
 
