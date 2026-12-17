@@ -50,8 +50,8 @@ communicates with the motor drivers.
 | Motor Drivers | <img src="driver.png" width="150"> | Control motor effort and direction. |
 | Quadrature Encoders | <img src="encoder.png" width="150"> | Measure wheel position and angular velocity. |
 | Line Sensor Array | <img src="line_sensor.png" width="150"> | Detects the position of the black line. |
-| IMU | <img src="imu.png" width="150"> | Measures orientation and angular velocity. |
-| Ultrasonic Sensor | <img src="ultrasonic.png" width="150"> | Measures the distance to nearby objects. |
+| IMU | <img src="imu.jpeg" width="150"> | Measures orientation and angular velocity. |
+| Ultrasonic Sensor | <img src="ultrasonic.jpeg" width="150"> | Measures the distance to nearby objects. |
 | Battery Pack | <img src="battery.png" width="150"> | Supplies power to the robot. |
 
 
