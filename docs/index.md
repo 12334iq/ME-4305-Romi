@@ -1469,7 +1469,61 @@ The observer provides smoother velocity feedback,
 particularly at low speeds, without requiring
 additional hardware.
 
+
 ## Testing and Results
+
+Testing was performed throughout the development of
+Romi to evaluate individual maneuvers before combining
+them into a complete navigation sequence.
+
+Individual testing included line following, lane changes,
+pivot turns, wall detection, cup placement, loop
+navigation, and reversing.
+
+Once the individual maneuvers were implemented, full
+course testing was performed to evaluate the reliability
+and completion time of the robot.
+
+### Checkpoint Results
+
+| Checkpoint | Trial 1 | Trial 2 | Trial 3 |
+|---|---|---|---|
+| CP#0 | 0:00 | 0:00 | 0:00 |
+| CP#1 | | | |
+| CP#2 | | | |
+| CP#3 | | | |
+| CP#4A | | | |
+| CP#4B | | | |
+| CP#4C | | | |
+| CP#4D | | | |
+| CP#5 | | | |
+| CP#6 | | | |
+| CP#7 | | | |
+| CP#8 | | | |
+| Penalties | | | |
+| Final Adjusted Time | | | |
+
+### Maneuver Performance
+
+| Maneuver | Result | Observations |
+|---|---|---|
+| Initial line following | | |
+| Lane change | | |
+| Parking garage | | |
+| Cup placement | | |
+| Loop navigation | | |
+| Slalom | | |
+| Final pivot and reverse | | |
+
+### Results Discussion
+
+Throughout testing, adjustments were made to the
+controller gains, wheel speed setpoints, and state
+transition conditions to improve course navigation.
+
+Reliability was prioritized over speed to reduce
+the likelihood of missing checkpoints or failing
+to complete a maneuver.
 
 ---
 
