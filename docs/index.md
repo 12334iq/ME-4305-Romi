@@ -115,6 +115,17 @@ unit of the robot. It runs the MicroPython firmware and
 coordinates motor control, sensor measurements, and
 navigation through a cooperative task scheduler.
 
+### Battery Pack
+
+The Romi uses six rechargeable nickel-metal hydride
+(NiMH) AA batteries connected in series. Each battery
+has a nominal voltage of 1.2 V, providing a total
+nominal voltage of 7.2 V.
+
+The battery pack supplies power to the robot's motors,
+microcontroller, and sensors, allowing Romi to operate
+without an external power supply.
+
 
 ## Navigation Strategy
 
