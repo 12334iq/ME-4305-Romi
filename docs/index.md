@@ -102,9 +102,155 @@ The battery pack supplies electrical power to the motors, microcontroller, and s
 
 ---
 
+
 ## Navigation Strategy
 
----
+The navigation strategy was developed based on the layout
+of the course and the required sequence of checkpoints.
+The course consists of several maneuvers, including line
+following, a lane change, wall detection, cup placement,
+loop navigation, a slalom, and reversing into the finish
+line.
+
+The navigation strategy uses measurements from the line
+sensor array, quadrature encoders, IMU, and ultrasonic
+sensor to determine when each maneuver has been completed
+and when to transition to the next maneuver.
+
+<p align="center">
+  <img src="course.png" width="850" alt="Term Project Course">
+</p>
+
+<p align="center">
+  <em>Figure 2: Term project course with designated checkpoints.</em>
+</p>
+
+### Course Navigation Overview
+
+| Course Section | Maneuver | Sensors Used |
+|---|---|---|
+| CP#0 to CP#1 | Initial line following and right lane change | Line sensor array, IMU, encoders |
+| CP#1 to CP#2 | Line following toward the parking garage | Line sensor array |
+| After CP#2 | Parking garage and wall detection | Ultrasonic sensor, IMU, encoders |
+| Before CP#3 | Cup placement and return to the line | Encoders, IMU, line sensor array |
+| CP#3 to CP#5 | Loop navigation and exit | Line sensor array, encoders, IMU |
+| CP#5 to CP#7 | Slalom navigation | Line sensor array |
+| CP#7 to CP#8 | Pivot and reverse into the finish line | Encoders, IMU |
+
+### 1. Initial Line Following and Lane Change
+
+Romi begins at CP#0 and follows the black line using
+the reflectance sensor array. The line position is
+used to adjust the left and right motor speed
+setpoints.
+
+After following the initial line, Romi performs a
+right lane change to reach the adjacent line. Once
+the next line is detected, Romi resumes normal
+line following toward CP#2.
+
+### 2. Parking Garage and Wall Detection
+
+After passing CP#2, Romi detects a white background,
+indicating the end of the line and the entrance to
+the parking garage.
+
+Romi performs a clockwise pivot and moves forward
+toward the wall. The ultrasonic sensor continuously
+measures the distance between the robot and the wall.
+
+Once the specified distance threshold is reached,
+a wall detection flag is raised. Romi then performs
+a counterclockwise pivot and moves forward until
+the line sensor array detects a valid line.
+
+Normal line following resumes as Romi exits the
+parking garage.
+
+### 3. Cup Placement
+
+After exiting the parking garage, Romi continues
+line following until a black bar is detected.
+
+Romi performs a counterclockwise pivot and moves
+forward toward the designated cup placement location.
+The quadrature encoders are used to estimate the
+distance traveled during this maneuver.
+
+After reaching the required distance, Romi performs
+a 180-degree pivot and returns toward the black line.
+Once the line is detected, Romi turns and resumes
+line following toward CP#3.
+
+### 4. Loop Navigation
+
+After reaching CP#3, Romi enters the circular section
+of the course and continues line following through
+checkpoints CP#4A, CP#4B, CP#4C, and CP#4D.
+
+One of the main challenges of this section is
+determining when the loop has been completed.
+Exiting too early can cause Romi to miss checkpoints,
+while exiting too late can result in additional laps.
+
+The navigation strategy uses traveled distance and
+sensor feedback to determine when Romi should exit
+the loop.
+
+Once the exit conditions are satisfied, line following
+is temporarily disabled, allowing Romi to travel
+straight toward the next section of the course.
+
+Line following resumes once the next black line
+is detected near CP#5.
+
+### 5. Slalom Navigation
+
+After reaching CP#5, Romi follows the curved line
+through the slalom section of the course.
+
+The line-following controller continuously adjusts
+the left and right motor speed setpoints based on
+the position of the black line.
+
+Controller tuning is important during this section
+because excessive steering corrections can cause
+Romi to overshoot the line or collide with the
+slalom obstacles.
+
+Romi continues line following through CP#6 until
+the end of the line is detected at CP#7.
+
+### 6. Final Pivot and Reverse
+
+Once Romi reaches CP#7, it detects the end of the
+black line and performs a clockwise pivot to align
+itself with the finish area.
+
+Romi then reverses toward CP#8. Encoder measurements
+are used to determine the distance traveled during
+the reverse maneuver.
+
+Once the required distance is reached, the motors
+are stopped, completing the navigation sequence.
+
+### Navigation Design Considerations
+
+Reliability was prioritized over speed when developing
+the navigation strategy. Several factors were considered
+during development to improve the ability of Romi to
+complete the course consistently.
+
+| Potential Problem | Design Consideration |
+|---|---|
+| Losing the black line | Tune the line-following controller and select an appropriate driving speed. |
+| Overshooting a pivot | Use heading and wheel rotation measurements to control turns. |
+| Colliding with the garage wall | Use ultrasonic distance measurements for wall detection. |
+| Missing the cup placement location | Track traveled distance using encoder measurements. |
+| Completing additional laps | Use distance and sensor-based loop exit conditions. |
+| Colliding with slalom obstacles | Reduce excessive steering corrections through controller tuning. |
+| Missing the finish area | Control the final pivot and reversing distance. |
+
 
 ## Software Architecture
 
