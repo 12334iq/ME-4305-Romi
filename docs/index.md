@@ -39,7 +39,6 @@ communicates with the motor drivers.
   <em>Figure 1: Completed Romi robot.</em>
 </p>
 
-*Figure 1: Completed Romi robot.*
 
 ### Hardware Components
 
