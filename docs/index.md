@@ -72,7 +72,6 @@ motor controllers. Encoder measurements are also
 used to estimate the distance traveled during
 navigation.
 
-### Line Sensor Array
 
 ### Line Sensor Array
 
