@@ -31,7 +31,7 @@ navigation. A Nucleo microcontroller processes sensor
 measurements, executes the control algorithms, and
 communicates with the motor drivers.
 
-![Completed Romi Robot](romi.webp)
+![Completed Romi Robot](romi.webp.png)
 <p align="center">
   <img src="romi.webp" width="450" alt="Completed Romi Robot">
 </p>
