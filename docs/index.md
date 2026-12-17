@@ -10,8 +10,8 @@ Fall 2026
 
 ## Team Members
 
-- Your Name
-- Teammate Name
+- Alvey Jardines
+- Adam Ghatta
 
 [View Source Code](https://github.com/12334iq/ME-4305-Romi)
 
