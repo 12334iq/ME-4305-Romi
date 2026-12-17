@@ -1,15 +1,21 @@
 
----
-title: Autonomous Romi Robot
----
+# Autonomous Romi Robot
 
-# ME 4305 - Mechatronics II
+ME 4305 - Mechatronics II
 
-California Polytechnic State University
+California Polytechnic State University,
+San Luis Obispo
 
 Fall 2026
 
-[View Project Source Code](https://github.com/12334iq/ME-4305-Romi)
+## Team Members
+
+- Your Name
+- Teammate Name
+
+[View Source Code](https://github.com/12334iq/ME-4305-Romi)
+
+![Completed Romi Robot](romi.jpg)
 
 ## Project Overview
 
