@@ -1146,9 +1146,328 @@ to continuously adjust its direction while following
 the designated path.
 
 
+
 ## State Observer
 
----
+A discrete disturbance observer was implemented to
+improve closed-loop motor velocity control and reduce
+the effects of encoder quantization error.
+
+The observer estimates the angular velocity of each
+motor using the requested motor voltage and measured
+encoder position. The estimated angular velocity is
+then used as feedback for the PI motor controller
+instead of directly using the encoder velocity.
+
+### Encoder Quantization Error
+
+The original method of calculating angular velocity
+was based on the change in encoder position over
+a specified sampling period.
+
+$$
+\omega_k=\frac{\theta_k-\theta_{k-1}}{\Delta t}
+$$
+
+Since the encoder measures rotation using discrete
+counts, the calculated angular velocity can fluctuate
+between measurements.
+
+This problem is more noticeable at low motor speeds
+because fewer encoder counts occur during each
+sampling period.
+
+Using these velocity measurements directly for
+closed-loop control can cause unnecessary changes
+in the motor voltage.
+
+The observer reduces this problem by estimating
+the motor velocity using a mathematical model
+of the system.
+
+### Motor Model
+
+The DC gearmotor was modeled as a first-order
+system using the motor parameters determined
+experimentally in Lab 5.
+
+The transfer function of the motor is:
+
+$$
+\frac{\Omega(s)}{V(s)}
+=\frac{K_m}{\tau s+1}
+$$
+
+Where:
+
+| Variable | Description |
+|---|---|
+| K_m | Steady-state motor gain |
+| τ | Motor time constant |
+| V | Motor voltage |
+| Ω | Motor angular velocity |
+
+The measured motor time constant was approximately
+42 ms.
+
+The continuous-time motor model was converted into
+a discrete-time state-space model using MATLAB
+with a sampling period of 10 ms.
+
+### Observer State Vector
+
+The disturbance observer estimates three motor states:
+
+$$
+\hat{x}_k=
+\begin{bmatrix}
+\hat{\omega}_k\\
+\hat{\theta}_k\\
+\hat{d}_k
+\end{bmatrix}
+$$
+
+| State | Description |
+|---|---|
+| ω̂ | Estimated motor angular velocity |
+| θ̂ | Estimated motor angular position |
+| d̂ | Estimated disturbance |
+
+The additional disturbance state allows the observer
+to account for disturbances and differences between
+the mathematical motor model and the actual motor.
+
+### Discrete Observer Model
+
+The observer state is updated using the following
+discrete state-space equation:
+
+$$
+\hat{x}_{k+1}=A_o\hat{x}_k+B_ow_k
+$$
+
+The known-information vector consists of the
+saturated motor voltage command and measured
+encoder position.
+
+$$
+w_k=
+\begin{bmatrix}
+V_k\\
+\theta_k
+\end{bmatrix}
+$$
+
+The observer matrices were developed using MATLAB
+and implemented in MicroPython using the ulab
+numerical computing library.
+
+The observer matrix used in the final implementation
+is:
+
+$$
+A_o=
+\begin{bmatrix}
+0.788128 & -1.558780 & 0.008899\\
+0.008899 & 0.682458 & 0.0000463\\
+0 & -68.411442 & 1
+\end{bmatrix}
+$$
+
+The input matrix is:
+
+$$
+B_o=
+\begin{bmatrix}
+0.794521 & 1.558780\\
+0.004130 & 0.317542\\
+0 & 68.411442
+\end{bmatrix}
+$$
+
+The estimated angular velocity is obtained from
+the first element of the observer state vector.
+
+$$
+\hat{\omega}_k=
+\begin{bmatrix}
+1 & 0 & 0
+\end{bmatrix}
+\hat{x}_k
+$$
+
+### Observer Implementation
+
+An independent observer is initialized for each
+motor inside the motor task.
+
+The observer state vector is initially set to zero.
+During each motor control update, the following
+operations are performed:
+
+1. Update the encoder measurements.
+2. Obtain the estimated angular velocity from
+   the observer.
+3. Calculate the velocity error using the desired
+   and estimated angular velocities.
+4. Calculate the required motor voltage using
+   the PI controller.
+5. Convert the voltage command into PWM motor effort.
+6. Update the observer using the saturated voltage
+   command and measured encoder position.
+7. Repeat the process during the next motor
+   control update.
+
+The observer update is implemented in observer.py
+using the following matrix calculation:
+
+```python
+self.x_hat = (
+    np.dot(self.Ao, self.x_hat)
+    + np.dot(self.Bo, w)
+)
+```
+
+The estimated angular velocity is then extracted
+from the first element of the state vector.
+
+```python
+omega_hat = self.x_hat[0, 0]
+```
+
+### Observer Feedback Testing
+
+The observer was tested during Lab 9 by comparing
+the motor step response using direct encoder velocity
+feedback and observer-estimated velocity feedback.
+
+The left motor was tested at angular velocity
+setpoints of 2 rad/s and 12 rad/s.
+
+The same controller gains were used during the
+comparison.
+
+| Testing Parameter | Value |
+|---|---:|
+| Low-speed setpoint | 2 rad/s |
+| High-speed setpoint | 12 rad/s |
+| Proportional gain | 0.5 V/(rad/s) |
+| Integral gain | 6.0 V/rad |
+| Sampling period | 10 ms |
+
+### Low-Speed Response
+
+<p align="center">
+  <img src="observer_2rad_before.png" width="750" alt="Original Low-Speed Motor Response">
+</p>
+
+<p align="center">
+  <em>Original motor controller using direct encoder
+  velocity feedback at 2 rad/s.</em>
+</p>
+
+<p align="center">
+  <img src="observer_2rad_after.png" width="750" alt="Low-Speed Observer Response">
+</p>
+
+<p align="center">
+  <em>Discrete PI controller using observer velocity
+  feedback at 2 rad/s.</em>
+</p>
+
+At low motor speeds, the directly measured encoder
+velocity fluctuates around the requested setpoint.
+
+Using observer velocity feedback produces a smoother
+velocity estimate and reduces the fluctuations in
+the commanded motor voltage.
+
+This is beneficial during low-speed maneuvers,
+such as parking garage navigation and pivoting,
+where consistent motor control is important.
+
+### High-Speed Response
+
+<p align="center">
+  <img src="observer_12rad_before.png" width="750" alt="Original High-Speed Motor Response">
+</p>
+
+<p align="center">
+  <em>Original motor controller using direct encoder
+  velocity feedback at 12 rad/s.</em>
+</p>
+
+<p align="center">
+  <img src="observer_12rad_after.png" width="750" alt="High-Speed Observer Response">
+</p>
+
+<p align="center">
+  <em>Discrete PI controller using observer velocity
+  feedback at 12 rad/s.</em>
+</p>
+
+At higher motor speeds, more encoder counts are
+recorded during each sampling period. This improves
+the relative resolution of the direct encoder
+velocity measurement.
+
+As a result, the improvement in velocity feedback
+is less noticeable at 12 rad/s compared to 2 rad/s.
+However, the observer still provides smoother
+velocity feedback and motor voltage commands.
+
+### Observer Verification
+
+The observer matrices were verified by comparing
+the numerical results from MATLAB with the results
+obtained on the Nucleo microcontroller.
+
+Additional testing was performed to verify the
+observer reset, controller saturation, anti-windup,
+and cooperative task scheduling.
+
+The following task profiling results were obtained
+during Lab 9.
+
+| Parameter | Measured Value |
+|---|---:|
+| Motor task period | 10 ms |
+| Average execution duration | 1.38 ms |
+| Execution duration standard deviation | 0.2 ms |
+| Average task latency | 2.0 ms |
+| Task latency standard deviation | 2.1 ms |
+
+### Limitations and Design Considerations
+
+Although reducing the sampling period improved the
+resolution of the motor response, it also increased
+the latency of other scheduled tasks.
+
+Since the motor time constant is approximately
+42 ms, the 10 ms sampling period provides a limited
+number of controller updates during the transient
+response.
+
+The 10 ms period was retained to balance motor
+control performance with the timing requirements
+of the other tasks.
+
+### Final Implementation
+
+The disturbance observer was integrated into both
+motor tasks for the final Romi project.
+
+The estimated angular velocity is used for
+closed-loop motor control during line following,
+lane changes, forward movement, pivoting, and
+reversing.
+
+Direct encoder measurements are still used for
+tracking traveled distance during navigation.
+
+The observer provides smoother velocity feedback,
+particularly at low speeds, without requiring
+additional hardware.
 
 ## Testing and Results
 
