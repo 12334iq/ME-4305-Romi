@@ -11,7 +11,7 @@ Fall 2026
 
 [View Our Complete Project Portfolio](https://12334iq.github.io/ME-4305-Romi/)
 
-![Romi Robot](docs/romi.webp.png)
+![Romi Robot](romi.webp.png)
 
 ## Project Overview
 
