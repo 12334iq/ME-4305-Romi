@@ -1529,6 +1529,25 @@ to complete a maneuver.
 
 ## Demonstration Videos
 
+
+### Recorded Trial 1
+
+<p align="center">
+  <iframe width="100%" height="400"
+    src="https://www.youtube.com/embed/zXPYiqfIIpg"
+    title="Romi Autonomous Navigation - Trial 1"
+    allowfullscreen>
+  </iframe>
+</p>
+
+<p align="center">
+  <em>Trial 1: Autonomous navigation of the Romi robot
+  through the term project course.</em>
+</p>
+
+[Watch Trial 1 on YouTube](https://www.youtube.com/watch?v=zXPYiqfIIpg)
+
+
 ---
 
 ## Challenges and Improvements
