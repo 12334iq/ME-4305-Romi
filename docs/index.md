@@ -42,17 +42,18 @@ communicates with the motor drivers.
 
 ### Hardware Components
 
-| Component | Purpose |
-|---|---|
-| Romi Chassis | Provides the mechanical platform for the robot. |
-| Nucleo Microcontroller | Processes sensor measurements and executes the MicroPython program. |
-| DC Gearmotors | Provide independent control of the left and right wheels. |
-| Motor Drivers | Control the direction and effort of each motor using PWM signals. |
-| Quadrature Encoders | Measure wheel position, angular velocity, and traveled distance. |
-| Line Sensor Array | Detects the black line and provides feedback for line following. |
-| Inertial Measurement Unit (IMU) | Provides orientation and angular velocity measurements. |
-| Ultrasonic Sensor | Measures the distance between Romi and nearby obstacles or walls. |
-| Battery Pack | Supplies electrical power to the robot. |
+| Component | Picture | Purpose |
+|---|---|---|
+| Romi Chassis | <img src="chassis.png" width="150"> | Supports the mechanical and electrical components. |
+| Nucleo Microcontroller | <img src="nucleo.png" width="150"> | Processes sensor data and runs the MicroPython program. |
+| DC Gearmotors | <img src="motor.png" width="150"> | Control the movement of the robot. |
+| Motor Drivers | <img src="driver.png" width="150"> | Control motor effort and direction. |
+| Quadrature Encoders | <img src="encoder.png" width="150"> | Measure wheel position and angular velocity. |
+| Line Sensor Array | <img src="line_sensor.png" width="150"> | Detects the position of the black line. |
+| IMU | <img src="imu.png" width="150"> | Measures orientation and angular velocity. |
+| Ultrasonic Sensor | <img src="ultrasonic.png" width="150"> | Measures the distance to nearby objects. |
+| Battery Pack | <img src="battery.png" width="150"> | Supplies power to the robot. |
+
 
 ### Differential-Drive System
 
@@ -73,15 +74,21 @@ navigation.
 
 ### Line Sensor Array
 
-The line sensor array measures the reflected light
-from the track surface. Since black and white surfaces
-reflect different amounts of light, the sensor readings
-can be used to determine the position of the black line
-relative to the robot.
+### Line Sensor Array
 
-The calculated line position is used to adjust the
-left and right motor speed setpoints, allowing Romi
-to follow straight and curved sections of the track.
+The line sensor used in this project is the Pololu
+QTR-HD-13A reflectance sensor array. It contains 13
+analog sensors spaced 4 mm apart.
+
+The sensors measure the amount of infrared light
+reflected from the track surface. Since black and
+white surfaces reflect different amounts of light,
+the sensor readings can be used to determine the
+position of the black line.
+
+The line position is used to adjust the left and
+right motor speeds, allowing Romi to follow the
+designated path.
 
 ### Inertial Measurement Unit (IMU)
 
