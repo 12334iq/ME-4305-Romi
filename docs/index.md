@@ -1587,8 +1587,151 @@ to complete a maneuver.
 [Watch Trial 3 on YouTube](https://www.youtube.com/watch?v=WNGO13G-xmQ)
 
 
+
 ## Challenges and Improvements
 
----
+Throughout the development of Romi, several challenges
+were encountered involving motor control, sensor
+measurements, navigation, and task scheduling.
+
+Testing individual maneuvers allowed us to identify
+problems and make adjustments before combining them
+into the complete navigation sequence.
+
+### Motor Velocity Quantization
+
+One of the challenges with the original motor controller
+was the variation in measured angular velocity caused
+by encoder quantization. This was especially noticeable
+at low motor speeds, where fewer encoder counts were
+recorded during each sampling period.
+
+To reduce this effect, a discrete disturbance observer
+was implemented. The estimated angular velocity
+provided smoother feedback for the PI controller
+and reduced fluctuations in the commanded motor
+voltage.
+
+### Integral Windup
+
+When the requested motor voltage exceeded the
+controller limits, the integral term could continue
+to accumulate error. This could result in overshoot
+and slow recovery.
+
+A conditional integration anti-windup method was
+implemented to prevent the integral term from
+increasing when the controller was being driven
+further into saturation.
+
+### Line Following and Controller Tuning
+
+During testing, Romi experienced difficulty following
+the black line at higher speeds, particularly around
+curves.
+
+The line-following controller gains and base wheel
+speeds were adjusted to improve stability. Different
+wheel speeds were selected for different sections
+of the course rather than using a constant speed
+throughout the entire course.
+
+This allowed us to balance navigation reliability
+with course completion time.
+
+### Loop Navigation
+
+One of the more challenging sections of the course
+was the circular loop. During initial testing, Romi
+would occasionally complete additional laps or fail
+to exit the loop at the correct location.
+
+The loop completion logic was modified to use both
+the accumulated IMU heading change and the distance
+traveled using encoder measurements.
+
+The final implementation requires a clockwise heading
+change of 360 degrees and a minimum traveled distance
+of 1600 mm before exiting the loop.
+
+Using both conditions helped prevent the robot from
+exiting the loop prematurely.
+
+### Distance Tracking
+
+Accurately determining the distance traveled was
+important for cup placement, loop navigation,
+checkpoint detection, and reversing.
+
+Differences between the estimated and actual traveled
+distance required adjustments to the programmed
+distance thresholds.
+
+These thresholds were modified through course testing
+to improve the positioning of Romi before transitioning
+to the next maneuver.
+
+### Pivot Accuracy
+
+Pivot maneuvers required Romi to reach a specified
+heading before continuing to the next state.
+
+A PI heading controller was implemented using
+measurements from the IMU. The controller adjusts
+the wheel speed setpoints until the heading error
+is within 0.03 radians, approximately 1.72 degrees.
+
+Although the small angular tolerance improves
+positioning accuracy, it can also increase the
+time required to complete a pivot.
+
+### Task Scheduling and Latency
+
+Reducing the motor controller sampling period was
+considered to improve the resolution of the motor
+response.
+
+However, testing showed that shorter sampling periods
+increased the latency of other scheduled tasks.
+
+A motor task period of 10 ms was retained to balance
+motor control performance with the timing requirements
+of the other tasks.
+
+External interrupts were also used for the ultrasonic
+sensor so that the wall detector task would not need
+to continuously wait for the echo signal.
+
+### Summary of Improvements
+
+| Challenge | Improvement |
+|---|---|
+| Encoder quantization | Implemented a discrete disturbance observer. |
+| Integral windup | Implemented conditional integration anti-windup. |
+| Unstable line following | Adjusted controller gains and wheel speeds. |
+| Additional loop laps | Combined IMU heading and encoder distance measurements. |
+| Distance estimation errors | Adjusted distance thresholds through testing. |
+| Pivot accuracy | Implemented closed-loop IMU heading control. |
+| Task latency | Retained a 10 ms motor task period. |
+| Ultrasonic sensor timing | Implemented external interrupts for echo detection. |
+
+### Future Improvements
+
+With additional development time, several improvements
+could be made to further increase the reliability and
+speed of Romi.
+
+- Implement adaptive wheel speeds based on track curvature.
+- Further optimize the line-following controller gains.
+- Improve distance estimation to reduce positioning errors.
+- Reduce the time required to complete pivot maneuvers.
+- Improve loop exit detection to prevent additional laps.
+- Reduce sensor acquisition time and task latency.
+- Perform additional full-course trials to evaluate repeatability.
+
+The main goal throughout development was to improve
+the reliability of Romi while maintaining a reasonable
+course completion time.
+
 
 ## Conclusion
