@@ -47,7 +47,7 @@ communicates with the motor drivers.
 | Romi Chassis | <img src="chassis.png" width="150"> | Supports the mechanical and electrical components. |
 | Nucleo Microcontroller | <img src="nucleo.png" width="150"> | Processes sensor data and runs the MicroPython program. |
 | DC Gearmotors | <img src="motor.png" width="150"> | Control the movement of the robot. |
-| Motor Drivers | <img src="driver" width="150"> | Control motor effort and direction. |
+| Motor Drivers | <img src="driver.png" width="150"> | Control motor effort and direction. |
 | Quadrature Encoders | <img src="encoder.png" width="150"> | Measure wheel position and angular velocity. |
 | Line Sensor Array | <img src="line_sensor.png" width="150"> | Detects the position of the black line. |
 | IMU | <img src="imu.jpeg" width="150"> | Measures orientation and angular velocity. |
