@@ -44,7 +44,7 @@ communicates with the motor drivers.
 
 | Component | Picture | Purpose |
 |---|---|---|
-| Romi Chassis | <img src="chassis.jpg" width="150"> | Supports the mechanical and electrical components. |
+| Romi Chassis | <img src="chassis.png" width="150"> | Supports the mechanical and electrical components. |
 | Nucleo Microcontroller | <img src="nucleo.png" width="150"> | Processes sensor data and runs the MicroPython program. |
 | DC Gearmotors | <img src="motor.png" width="150"> | Control the movement of the robot. |
 | Motor Drivers | <img src="driver.png" width="150"> | Control motor effort and direction. |
