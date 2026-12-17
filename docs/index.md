@@ -898,9 +898,253 @@ The observer design and implementation are
 discussed further in the State Observer section.
 
 
+
 ## Line Following
 
----
+Line following was implemented using the Pololu
+QTR-HD-13A reflectance sensor array. The sensor array
+contains 13 analog sensors spaced 4 mm apart.
+
+The objective of the line-following controller is to
+minimize the lateral distance between the center of
+the robot and the center of the black line by adjusting
+the angular velocity of each wheel.
+
+### Sensor Data Acquisition
+
+The analog voltage from each of the 13 sensors is
+measured using the analog-to-digital converter (ADC)
+on the Nucleo microcontroller.
+
+Ten samples are collected from each sensor and averaged
+to reduce the effect of measurement noise. A timer
+configured at 5 kHz is used for ADC sampling.
+
+The infrared emitters are turned on during measurements
+and turned off after data collection to reduce power
+consumption.
+
+### Sensor Calibration
+
+Before navigating the course, the line sensor array
+is calibrated using the black and white surfaces
+of the track.
+
+The calibration process consists of the following steps:
+
+1. Place the sensor array over a black surface.
+2. Record the average ADC reading from each sensor.
+3. Place the sensor array over a white surface.
+4. Record the average ADC reading from each sensor.
+5. Save the calibration values to line_calibration.json.
+
+The calibration values are loaded during program
+initialization so that calibration does not need to
+be repeated every time the program is started,
+provided the sensing conditions remain unchanged.
+
+### Normalization of Sensor Measurements
+
+Since each sensor may produce different ADC readings
+under the same conditions, the measurements are
+normalized using the individual black and white
+calibration values.
+
+$$
+q_i=\frac{a_i-W_i}{B_i-W_i}
+$$
+
+Where:
+
+| Variable | Description |
+|---|---|
+| a_i | Current ADC measurement |
+| W_i | White surface calibration value |
+| B_i | Black surface calibration value |
+| q_i | Normalized sensor measurement |
+
+The normalized measurements are limited between
+zero and one.
+
+$$
+w_i=\min(\max(q_i,0),1)
+$$
+
+A weight closer to zero indicates a white surface,
+while a weight closer to one indicates a black
+surface.
+
+### Line Centroid Calculation
+
+The position of the black line is determined using
+a weighted centroid calculation.
+
+The 13 sensor positions are defined relative to
+the center of the sensor array.
+
+$$
+y_i=24-4i
+$$
+
+where i ranges from 0 to 12 and the sensor positions
+are measured in millimeters.
+
+| Sensor | Position (mm) |
+|---|---:|
+| 1 | 24 |
+| 2 | 20 |
+| 3 | 16 |
+| 4 | 12 |
+| 5 | 8 |
+| 6 | 4 |
+| 7 | 0 |
+| 8 | -4 |
+| 9 | -8 |
+| 10 | -12 |
+| 11 | -16 |
+| 12 | -20 |
+| 13 | -24 |
+
+The estimated line position is calculated as:
+
+$$
+\hat{y}=\frac{\sum_{i=1}^{13}y_iw_i}
+{\sum_{i=1}^{13}w_i}
+$$
+
+A centroid of zero indicates that the line is
+centered underneath the sensor array. A positive
+or negative centroid indicates that the line is
+offset from the center.
+
+If the sum of the weights is zero, the centroid
+is considered invalid and is set to zero.
+
+### Line Following Controller
+
+A proportional-integral (PI) controller is used to
+minimize the measured centroid.
+
+The desired centroid is set to zero, and the
+controller calculates a wheel speed correction
+based on the measured lateral error.
+
+Using the sign convention implemented in the code:
+
+$$
+e_k=0-(-\hat{y}_k)=\hat{y}_k
+$$
+
+$$
+\Delta\omega_k=K_pe_k+K_i\Delta t I_k
+$$
+
+The calculated wheel speed correction is limited
+between -6 and +6 rad/s.
+
+| Controller Parameter | Value |
+|---|---:|
+| Desired centroid | 0 mm |
+| Proportional gain | 0.25 (rad/s)/mm |
+| Integral gain | 1.0 (rad/s)/(mm·s) |
+| Controller sampling parameter | 15 ms |
+| Maximum correction | 6 rad/s |
+| Minimum correction | -6 rad/s |
+
+The proportional term responds to the current line
+position, while the integral term helps correct
+persistent lateral errors.
+
+Conditional integration anti-windup is also used
+to prevent the integral term from continuing to
+accumulate when the controller is saturated.
+
+### Wheel Speed Correction
+
+The calculated wheel speed correction is stored
+in the shared variable setpoint_delta.
+
+The left and right motor speed setpoints are
+calculated using:
+
+$$
+\omega_{sp,L}=\omega_{base}-\Delta\omega
+$$
+
+$$
+\omega_{sp,R}=\omega_{base}+\Delta\omega
+$$
+
+When the robot is centered on the line and the
+correction is zero, both wheels have the same
+angular velocity setpoint.
+
+When a lateral error is detected, one wheel
+speeds up while the other slows down, allowing
+the robot to steer back toward the line.
+
+### Track Feature Detection
+
+In addition to calculating the centroid, the
+line sensor array is used to detect different
+features throughout the course.
+
+The average ADC reading across all 13 sensors
+and the average readings at both ends of the
+sensor array are used to distinguish between
+different track features.
+
+| Track Feature | Detection Condition |
+|---|---|
+| Black bar | Overall average and both edge averages are at least 1600 ADC counts. |
+| Half bar | Overall average is at least 1000 ADC counts and at least one edge average is at least 1600. |
+| White background | Overall average is less than or equal to the calibrated white average plus 50 ADC counts. |
+
+When one of these features is detected, the
+corresponding shared flag is updated.
+
+These flags are used by the motor tasks to
+determine when to transition between different
+navigation states.
+
+When a white background is detected during
+normal line following, the wheel speed correction
+is set to zero and the centroid controller
+is reset.
+
+### Line Following Speed
+
+Different base wheel speeds were used throughout
+the course depending on the required maneuver.
+
+| Course Section | Base Wheel Speed |
+|---|---:|
+| Initial line following | 7.5 rad/s |
+| After lane change | 5.0 rad/s |
+| Parking garage exit | 4.0 rad/s |
+| Loop navigation | 7.0 rad/s |
+| Slalom navigation | 6.0 rad/s |
+
+The wheel speeds were adjusted throughout development
+to balance course completion time and the reliability
+of line detection.
+
+Higher speeds reduce completion time but make it
+more difficult for the controller to correct large
+lateral errors, especially when navigating curves.
+
+### Line Following Performance
+
+The line-following controller is used throughout
+multiple sections of the course, including the
+initial straight path, the circular loop, and
+the slalom.
+
+Using sensor calibration, centroid feedback, and
+independent closed-loop motor control allows Romi
+to continuously adjust its direction while following
+the designated path.
+
 
 ## State Observer
 
