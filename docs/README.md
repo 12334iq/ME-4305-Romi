@@ -80,7 +80,6 @@ The complete project portfolio includes:
 - Challenges and improvements
 - Conclusion
 
-[Visit the Full Project Portfolio](https://12334iq.github.io/ME-4305-Romi/)
 
 ## Acknowledgments
 
