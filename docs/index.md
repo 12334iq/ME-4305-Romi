@@ -1,7 +1,4 @@
 
----
-title: Autonomous Romi Robot
----
 
 # Autonomous Romi Robot
 
