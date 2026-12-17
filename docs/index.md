@@ -252,9 +252,225 @@ complete the course consistently.
 | Missing the finish area | Control the final pivot and reversing distance. |
 
 
+
 ## Software Architecture
 
----
+The software for Romi was developed using MicroPython
+and organized into separate modules based on their
+responsibilities. This allows the motor control,
+sensor measurements, state estimation, and navigation
+to operate together without requiring all the code
+to be contained in a single file.
+
+Cooperative multitasking was used to schedule the
+different tasks. Each task has an assigned priority
+and period based on its responsibilities.
+
+### Software Organization
+
+| File | Description |
+|---|---|
+| main.py | Initializes the hardware, loads calibration data, creates shared variables, and runs the task scheduler. |
+| taskmotor.py | Controls the motors and determines state transitions for course navigation. |
+| taskline.py | Processes line sensor and IMU measurements and calculates wheel speed corrections. |
+| taskwall.py | Uses the ultrasonic sensor to detect the wall in the parking garage. |
+| motor.py | Controls motor effort and direction using PWM signals. |
+| encoder.py | Measures encoder position and velocity while accounting for timer overflow and underflow. |
+| closedloop.py | Implements proportional and PI control with saturation and anti-windup. |
+| observer.py | Estimates motor angular velocity, angular position, and disturbance. |
+| linesensor.py | Reads and averages ADC measurements from all 13 line sensor channels. |
+| imu.py | Communicates with the BNO055 IMU through I2C and handles sensor calibration. |
+| line_calibration.py | Saves, loads, and validates line sensor calibration values. |
+| line_calibration.json | Stores the measured black and white calibration values. |
+| imu_calibration.json | Stores IMU calibration data. |
+| cotask.py | Provides the cooperative task scheduler. |
+| taskgarbage.py | Handles scheduled garbage collection. |
+
+Additional scripts, including imutest.py,
+sensor_bar_graph.py, and UltraSonic.py, were used
+for individual sensor testing and development.
+
+### Program Initialization
+
+The main.py file is responsible for initializing
+the robot before the scheduler begins running.
+
+The initialization process consists of the following:
+
+1. Initialize the motors and PWM timer.
+2. Initialize the quadrature encoders.
+3. Establish I2C communication with the IMU.
+4. Load or perform IMU calibration.
+5. Load or perform line sensor calibration.
+6. Enable the motors.
+7. Initialize the shared variables.
+8. Create the task objects and assign their priorities
+   and periods.
+9. Start the cooperative task scheduler.
+
+The motors remain disabled during sensor calibration
+to prevent unintended movement.
+
+### Cooperative Multitasking
+
+Cooperative multitasking allows multiple tasks to
+operate on a single microcontroller. Each task
+executes a portion of its code before yielding
+control back to the scheduler.
+
+The scheduler determines which task should execute
+based on its assigned priority and period.
+
+| Task | Priority | Period | Frequency |
+|---|---:|---:|---:|
+| Wall Detector Task | 3 | 20 ms | 50 Hz |
+| Left Motor Task | 2 | 10 ms | 100 Hz |
+| Right Motor Task | 2 | 10 ms | 100 Hz |
+| Line Task | 1 | 15 ms | 66.7 Hz |
+| Garbage Collector Task | 0 | 50 ms | 20 Hz |
+
+The wall detector task has the highest priority,
+followed by the motor tasks and the line task.
+The garbage collector has the lowest priority.
+
+The motor tasks have a period of 10 ms to provide
+frequent updates to the closed-loop motor controllers.
+
+### Left and Right Motor Tasks
+
+The left and right motor tasks are created from the
+same Motor task class. Each instance is responsible
+for controlling its corresponding motor and reading
+its quadrature encoder.
+
+The motor tasks perform the following functions:
+
+- Update encoder position and velocity.
+- Estimate motor angular velocity using the observer.
+- Calculate the required motor voltage using PI control.
+- Convert the requested voltage into PWM motor effort.
+- Track the distance traveled during navigation.
+- Determine when to transition between navigation states.
+
+Both motor tasks receive wheel speed corrections
+from the line task. This allows the motors to be
+controlled independently while working together
+to steer the robot.
+
+### Line Task
+
+The line task is responsible for processing
+measurements from the line sensor array and IMU.
+
+The ADC measurements from the 13 line sensors are
+normalized using the black and white calibration
+values. These normalized measurements are used
+to calculate the position of the line relative
+to the robot.
+
+The line task performs the following functions:
+
+- Calculate the line centroid.
+- Detect black bars, half bars, and white backgrounds.
+- Calculate wheel speed corrections for line following.
+- Control the yaw rate during lane changes.
+- Calculate heading corrections during pivot maneuvers.
+- Track the accumulated heading change inside the loop.
+
+The calculated wheel speed correction is stored
+in a shared variable that is accessed by both
+motor tasks.
+
+### Wall Detector Task
+
+The wall detector task is responsible for measuring
+the distance between Romi and the wall inside the
+parking garage.
+
+The ultrasonic sensor is activated when the motor
+tasks request wall detection. An external interrupt
+is used to record the rising and falling edges of
+the echo signal.
+
+The measured pulse duration is used to calculate
+the distance to the wall.
+
+Once the measured distance reaches 4 cm or less,
+the wall detection flag is set. The motor tasks
+use this flag to transition to the next maneuver.
+
+### Garbage Collector Task
+
+The garbage collector task assists with memory
+management by reclaiming unused memory during
+program execution.
+
+This is important because the MicroPython firmware
+runs on a microcontroller with limited memory.
+The garbage collector is assigned the lowest
+priority to reduce interference with the control
+and navigation tasks.
+
+### Inter-Task Communication
+
+The tasks communicate through a shared Python
+dictionary initialized in main.py.
+
+This dictionary contains controller gains, sensor
+measurements, wheel speed requests, and Boolean
+flags used to coordinate the different maneuvers.
+
+Some of the important shared variables are
+shown below.
+
+| Shared Variable | Purpose |
+|---|---|
+| setpoint_delta | Wheel speed correction calculated by the line task. |
+| omega_L | Measured left wheel angular velocity. |
+| omega_R | Measured right wheel angular velocity. |
+| omega_L_est | Estimated left wheel angular velocity. |
+| omega_R_est | Estimated right wheel angular velocity. |
+| request_line_follow | Requests line-following behavior. |
+| request_lane_change | Requests a lane change. |
+| lane_change_complete | Indicates that the lane change is complete. |
+| detect_wall | Activates the wall detector task. |
+| wall_detected | Indicates that the wall has been detected. |
+| black_bar_detected | Indicates that a black bar has been detected. |
+| half_bar_detected | Indicates that a half bar has been detected. |
+| white_detected | Indicates that a white background has been detected. |
+| requested_pivot_angle | Specifies the desired heading during a pivot. |
+| pivot_requested | Requests a pivot maneuver. |
+| pivot_complete | Indicates that the desired heading has been reached. |
+| loop_angle | Accumulated change in heading while traveling through the loop. |
+| loop_complete | Indicates that the required heading change through the loop has been reached. |
+
+The shared dictionary allows the tasks to exchange
+information without directly calling each other's
+functions. This helps separate sensor processing,
+motor control, and navigation logic.
+
+### Task Scheduling
+
+Once all the tasks have been initialized, they
+are added to the scheduler task list.
+
+The priority scheduler is continuously called
+inside the main program.
+
+```python
+while True:
+    task_list.pri_sched()
+```
+
+Each task yields control back to the scheduler
+after executing a portion of its state machine.
+This allows the different tasks to operate
+cooperatively throughout the course.
+
+Task profiling is also enabled to monitor the
+execution time and scheduling performance of
+each task.
+
 
 ## Task Diagram
 
