@@ -15,7 +15,6 @@ Fall 2026
 
 [View Source Code](https://github.com/12334iq/ME-4305-Romi)
 
-![Completed Romi Robot](romi.jpg)
 
 ## Project Overview
 
